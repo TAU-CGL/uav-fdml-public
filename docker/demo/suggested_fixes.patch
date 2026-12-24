@@ -1,0 +1,38 @@
+diff --git a/include/fdml/fdml_utils.h b/include/fdml/fdml_utils.h
+index 4f20cfa..0c9a1eb 100644
+--- a/include/fdml/fdml_utils.h
++++ b/include/fdml/fdml_utils.h
+@@ -288,22 +288,22 @@ namespace fdml {
+         }
+ 
+         bool isGoodTrajectory() {
+-            FT d0 = groundTruths[0].measureDistance(m_tree);
+-            FT d1 = groundTruths[1].measureDistance(m_tree) - (groundTruths[1].position.z() - groundTruths[0].position.z());
+-            FT d2 = groundTruths[2].measureDistance(m_tree) - (groundTruths[2].position.z() - groundTruths[0].position.z());
+-            FT d3 = groundTruths[3].measureDistance(m_tree) - (groundTruths[3].position.z() - groundTruths[0].position.z());
+-            FT d4 = groundTruths[4].measureDistance(m_tree) - (groundTruths[4].position.z() - groundTruths[0].position.z());
+-            // fmt::print("d0 = {}, d1 = {}, d2 = {}, d3 = {}, d4 = {}\n", d0, d1, d2, d3, d4);
+-            // fflush(stdout);
+-            // Check that they are all pairwise different (with difference at least 1e-1)
++            // Compare the first five poses, or all of them if there are fewer
++            const size_t n = std::min<size_t>(5, groundTruths.size());
++            FT d[5];
++            // Check that they are all pairwise different
+             FT eps = 2e-1;
+-            return (abs(d0 - d1) > eps) && (abs(d0 - d2) > eps) && (abs(d0 - d3) > eps) && 
+-                (abs(d1 - d2) > eps) && (abs(d1 - d3) > eps) && (abs(d2 - d3) > eps) && 
+-                (abs(d0 - d4) > eps) && (abs(d1 - d4) > eps) && (abs(d2 - d4) > eps) && (abs(d3 - d4) > eps);
++            for (size_t i = 0; i < n; i++) {
++                d[i] = groundTruths[i].measureDistance(m_tree) - (groundTruths[i].position.z() - groundTruths[0].position.z());
++                for (size_t j = 0; j < i; j++)
++                    if (!(abs(d[j] - d[i]) > eps)) return false;
++            }
++            return true;
+         }
+ 
+         void updateExperimentMetrics() {
+             std::set<std::tuple<std::pair<FT, FT>, std::pair<FT, FT>, std::pair<FT, FT>>> xytProj;
++            metrics.conservativeSuccess = false;
+             metrics.localizationVolume = 0;
+             metrics.numVoxels = localization.size();
+             metrics.numClusters = predictions.size();
